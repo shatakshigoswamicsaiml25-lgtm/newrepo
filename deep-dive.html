@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Dive | The Abyss</title>
+    <style>
+        body { margin: 0; background: #00050a; color: white; font-family: 'Plus Jakarta Sans', sans-serif; overflow-x: hidden; }
+        canvas { position: fixed; top: 0; left: 0; z-index: 1; }
+
+        .scroll-container { position: relative; z-index: 10; height: 300vh; }
+        
+        .section {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        h1 { font-size: 4rem; color: #00f2ff; text-shadow: 0 0 20px #00f2ff; }
+        p { font-size: 1.5rem; max-width: 600px; opacity: 0.8; }
+
+        .depth-indicator {
+            position: fixed; right: 40px; top: 50%; transform: translateY(-50%);
+            font-weight: 800; color: #00f2ff; font-size: 1.2rem; z-index: 20;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="depth-indicator"><span id="depth-val">0</span> METERS</div>
+
+    <div class="scroll-container">
+        <div class="section">
+            <h1>The Sunlight Zone</h1>
+            <p>90% of marine life lives here. The journey to the abyss begins.</p>
+        </div>
+        <div class="section">
+            <h1>The Midnight Zone</h1>
+            <p>1,000 meters down. Sunlight never reaches this place. Creatures create their own light.</p>
+        </div>
+        <div class="section">
+            <h1>The Mariana Trench</h1>
+            <p>11,000 meters down. The deepest point on Earth. More people have been to the moon than here.</p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        let scene, camera, renderer, particles;
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // Underwater particles (Plankton)
+            const geo = new THREE.BufferGeometry();
+            const pos = [];
+            for(let i=0; i<10000; i++) {
+                pos.push((Math.random()-0.5)*100, (Math.random()-0.5)*100, (Math.random()-0.5)*100);
+            }
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({ color: 0x00f2ff, size: 0.05, transparent: true, opacity: 0.6 });
+            particles = new THREE.Points(geo, mat);
+            scene.add(particles);
+
+            animate();
+        }
+
+        window.addEventListener('scroll', () => {
+            const scroll = window.scrollY;
+            const maxScroll = document.body.scrollHeight - window.innerHeight;
+            const fraction = scroll / maxScroll;
+
+            // Update Depth Value
+            document.getElementById('depth-val').innerText = Math.floor(fraction * 11000);
+
+            // Move camera deeper into the particles
+            camera.position.z = 5 - (fraction * 10);
+            
+            // Change background color based on depth
+            const blueIntensity = 0.1 - (fraction * 0.1);
+            scene.background = new THREE.Color(0, blueIntensity/2, blueIntensity);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            particles.rotation.y += 0.001;
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Quest | Floating Facts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&family=Plus+Jakarta+Sans:wght@300;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #FFD700;
+            --forest: #0d2b10;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100vh;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #111;
+        }
+
+        .page {
+            position: absolute;
+            width: 100%; height: 100vh;
+            transition: transform 0.8s cubic-bezier(0.7, 0, 0.3, 1);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        #home-page { background: linear-gradient(135deg, #87CEEB 0%, #E0F7FA 100%); z-index: 2; }
+        #puzzle-page { background: var(--forest); transform: translateX(100%); z-index: 3; color: white; }
+        
+        /* --- FACTS PAGE --- */
+        #facts-page { 
+            background: radial-gradient(circle at center, #2e7d32, #1b5e20); 
+            transform: translateY(100%); /* Slides up from bottom */
+            z-index: 4; 
+            color: white;
+            overflow: hidden;
+        }
+
+        /* --- CARDS & MENU --- */
+        #menu { display: flex; gap: 30px; transform: scale(0); transition: 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .card {
+            width: 220px; height: 320px; background: var(--glass);
+            backdrop-filter: blur(20px); border-radius: 30px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border: 1px solid rgba(255,255,255,0.3); cursor: pointer; transition: 0.3s;
+            color: white; text-align: center; padding: 20px;
+        }
+        .card:hover { transform: translateY(-15px); border-color: var(--accent); }
+
+        /* --- FLOATING BUBBLES --- */
+        .fact-bubble {
+            position: absolute;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9rem;
+            max-width: 200px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: floatFact var(--speed) infinite ease-in-out;
+            user-select: none;
+        }
+
+        @keyframes floatFact {
+            0%, 100% { transform: translateY(0) translateX(0); }
+            50% { transform: translateY(-40px) translateX(20px); }
+        }
+
+        .btn { padding: 18px 45px; background: var(--accent); border: none; border-radius: 50px; font-weight: 800; cursor: pointer; }
+        #gift-container { position: absolute; top: -200px; left: 50%; transform: translateX(-50%); cursor: pointer; transition: top 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .gift-box { width: 100px; height: 100px; background: linear-gradient(135deg, #9c27b0, #4a148c); border: 4px solid var(--accent); border-radius: 20px; }
+        #overlay { position: fixed; inset: 0; background: black; display: flex; justify-content: center; align-items: center; z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <div id="overlay">
+        <button class="btn" onclick="dropGift()">Claim Your Gift</button>
+    </div>
+
+    <div id="home-page" class="page">
+        <div id="gift-container" onclick="explodeGift()">
+            <div class="gift-box"></div>
+            <p style="text-align:center; color:#333; font-weight:800; margin-top:10px;">OPEN GIFT</p>
+        </div>
+
+        <div id="menu">
+            <div class="card" onclick="goToPuzzle()"><h1>🎮</h1><h2>Wild Games</h2><p>Tree Puzzle</p></div>
+            <div class="card" onclick="goToFacts()"><h1>🌲</h1><h2>Eco Facts</h2><p>15 Fun Facts</p></div>
+            <div class="card"><h1>💎</h1><h2>Quest</h2><p>Coming Soon</p></div>
+        </div>
+    </div>
+
+    <div id="puzzle-page" class="page">
+        <h2>The Sacred Tree</h2>
+        <div id="puzzle-board"></div>
+        <button class="btn" style="margin-top:20px; background:none; border:1px solid white; color:white;" onclick="goToHome()">Back</button>
+    </div>
+
+    <div id="facts-page" class="page">
+        <h2 style="font-family: 'Playfair Display'; font-size: 2.5rem; z-index: 10; margin-top: -10vh;">Nature Secrets</h2>
+        <p style="z-index: 10; opacity: 0.7;">Click a fact to make it vanish!</p>
+        <div id="facts-container"></div>
+        <button class="btn" style="position: absolute; bottom: 40px; z-index: 10;" onclick="goToHome()">Close Facts</button>
+    </div>
+
+    <script>
+        const facts = [
+            "Trees communicate via a fungal network.", "Bamboo can grow 3 feet in 24 hours.", "Honey never spoils.", "Otters hold hands when they sleep.", "Cows have best friends.", "Octopuses have three hearts.", "Trees can defend against insects.", "Grasshoppers have ears in their bellies.", "Snails can sleep for 3 years.", "A cloud can weigh a million pounds.", "Bananas are berries, strawberries aren't.", "Shark skin feels like sandpaper.", "The Earth's core is as hot as the Sun.", "Mushrooms are more like humans than plants.", "Ants don't have lungs."
+        ];
+
+        function dropGift() { document.getElementById('overlay').style.display = 'none'; document.getElementById('gift-container').style.top = '70%'; }
+        function explodeGift() {
+            const gift = document.getElementById('gift-container');
+            gift.style.transform = "translateX(-50%) scale(50)"; gift.style.opacity = "0";
+            setTimeout(() => { gift.style.display = 'none'; document.getElementById('menu').style.transform = "scale(1)"; }, 500);
+        }
+
+        function goToPuzzle() { document.getElementById('home-page').style.transform = "translateX(-100%)"; document.getElementById('puzzle-page').style.transform = "translateX(0)"; }
+        function goToFacts() { 
+            document.getElementById('home-page').style.transform = "translateY(-100%)"; 
+            document.getElementById('facts-page').style.transform = "translateY(0)"; 
+            spawnFacts();
+        }
+        function goToHome() { 
+            document.getElementById('home-page').style.transform = "translate(0,0)"; 
+            document.getElementById('puzzle-page').style.transform = "translateX(100%)";
+            document.getElementById('facts-page').style.transform = "translateY(100%)";
+        }
+
+        function spawnFacts() {
+            const container = document.getElementById('facts-container');
+            container.innerHTML = '';
+            facts.forEach((text, i) => {
+                const bubble = document.createElement('div');
+                bubble.className = 'fact-bubble';
+                bubble.innerText = text;
+                bubble.style.left = Math.random() * 80 + 5 + '%';
+                bubble.style.top = Math.random() * 60 + 20 + '%';
+                bubble.style.setProperty('--speed', (3 + Math.random() * 4) + 's');
+                bubble.onclick = function() { this.style.transform = "scale(0)"; setTimeout(() => this.remove(), 300); };
+                container.appendChild(bubble);
+            });
+        }
+
+        // Logic for the Puzzle (from previous step remains here...)
+    </script>
+</body>
+</html>

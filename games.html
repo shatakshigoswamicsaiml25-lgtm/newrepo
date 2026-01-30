@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Quest | Jumble Trials</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --accent: #FFD700; --bg: #0a0a12; }
+        body { margin: 0; background: var(--bg); overflow: hidden; font-family: 'Plus Jakarta Sans', sans-serif; color: white; }
+        canvas { display: block; position: fixed; top: 0; left: 0; z-index: 1; }
+
+        /* --- GAME UI --- */
+        #game-ui {
+            position: relative; z-index: 10;
+            height: 100vh; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            pointer-events: none;
+        }
+
+        .stats {
+            position: absolute; top: 30px; right: 40px;
+            font-size: 1.5rem; font-weight: 800; color: var(--accent);
+            background: rgba(0,0,0,0.5); padding: 10px 25px; border-radius: 50px;
+            border: 1px solid var(--accent);
+        }
+
+        .back-btn {
+            position: absolute; top: 30px; left: 30px;
+            padding: 12px 25px; background: rgba(0,0,0,0.5);
+            border: 1px solid white; color: white;
+            cursor: pointer; pointer-events: auto; border-radius: 50px;
+            text-decoration: none; font-size: 0.9rem;
+        }
+
+        /* --- JUMBLE CONTAINER --- */
+        #word-box {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            padding: 40px 60px; border-radius: 30px;
+            border: 1px solid rgba(255,255,255,0.2);
+            text-align: center; pointer-events: auto;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        h1 { font-size: 4rem; margin: 0; letter-spacing: 10px; color: var(--accent); text-shadow: 0 0 20px rgba(255,215,0,0.5); }
+        p { opacity: 0.7; margin-bottom: 30px; }
+
+        input {
+            background: transparent; border: none; border-bottom: 3px solid var(--accent);
+            color: white; font-size: 2rem; text-align: center;
+            width: 100%; outline: none; font-family: inherit;
+            padding: 10px 0;
+        }
+
+        .message { margin-top: 20px; font-weight: 800; height: 24px; transition: 0.3s; }
+        .correct { color: #44ff44; transform: scale(1.1); }
+        .wrong { color: #ff4444; }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn">← EXIT GAME</a>
+    <div class="stats">SCORE: <span id="score">0</span></div>
+
+    <div id="game-ui">
+        <div id="word-box">
+            <p>UNSCRAMBLE THE NATURE WORD</p>
+            <h1 id="jumbled-word">LOADING...</h1>
+            <input type="text" id="user-input" placeholder="Type here..." autocomplete="off">
+            <div id="message" class="message"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // --- WORD GAME LOGIC ---
+        const words = ["FOREST", "HIMALAYAS", "OCEAN", "DESERT", "JUNGLE", "RIVER", "VALLEY", "WILDLIFE", "CANYON", "VOLCANO"];
+        let currentWord = "";
+        let score = 0;
+
+        const jumbleDisplay = document.getElementById('jumbled-word');
+        const inputField = document.getElementById('user-input');
+        const scoreDisplay = document.getElementById('score');
+        const messageBox = document.getElementById('message');
+
+        function initGame() {
+            currentWord = words[Math.floor(Math.random() * words.length)];
+            let jumbled = currentWord.split('').sort(() => Math.random() - 0.5).join('');
+            // Ensure the jumbled word isn't the same as the real word
+            if (jumbled === currentWord) return initGame();
+            jumbleDisplay.innerText = jumbled;
+            inputField.value = "";
+        }
+
+        inputField.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                if (inputField.value.toUpperCase() === currentWord) {
+                    score += 10;
+                    scoreDisplay.innerText = score;
+                    messageBox.innerText = "CORRECT! +10";
+                    messageBox.className = "message correct";
+                    setTimeout(() => {
+                        messageBox.className = "message";
+                        messageBox.innerText = "";
+                        initGame();
+                    }, 1000);
+                } else {
+                    messageBox.innerText = "TRY AGAIN!";
+                    messageBox.className = "message wrong";
+                    inputField.value = "";
+                }
+            }
+        });
+
+        // --- 3D BACKGROUND (THREE.JS) ---
+        let scene, camera, renderer, particles;
+
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+            camera.position.z = 50;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            const geo = new THREE.BufferGeometry();
+            const pos = [];
+            for(let i=0; i<5000; i++) {
+                pos.push((Math.random()-0.5)*200, (Math.random()-0.5)*200, (Math.random()-0.5)*200);
+            }
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            
+            const mat = new THREE.PointsMaterial({ color: 0x44aaee, size: 0.5, transparent: true, opacity: 0.6 });
+            particles = new THREE.Points(geo, mat);
+            scene.add(particles);
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            particles.rotation.y += 0.002;
+            particles.rotation.x += 0.001;
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        initGame();
+        initThree();
+    </script>
+</body>
+</html>

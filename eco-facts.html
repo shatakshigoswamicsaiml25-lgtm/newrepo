@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Quest | Eco Lore</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --accent: #00ffaa; --bg: #050b05; }
+        body { margin: 0; background: var(--bg); overflow: hidden; font-family: 'Plus Jakarta Sans', sans-serif; color: white; }
+        canvas { display: block; position: fixed; top: 0; left: 0; z-index: 1; }
+
+        #ui-layer { position: relative; z-index: 10; height: 100vh; pointer-events: none; }
+
+        .back-btn {
+            position: absolute; top: 30px; left: 30px;
+            padding: 12px 25px; background: rgba(0,0,0,0.6);
+            border: 1px solid var(--accent); color: white;
+            cursor: pointer; pointer-events: auto; border-radius: 50px;
+            text-decoration: none; font-weight: 800;
+        }
+
+        /* --- FLOATING FACT CARDS --- */
+        .fact-card {
+            position: absolute;
+            padding: 20px 30px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(0, 255, 170, 0.3);
+            max-width: 250px;
+            cursor: pointer;
+            pointer-events: auto;
+            text-align: center;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: opacity 0.5s, transform 0.5s;
+            user-select: none;
+        }
+
+        .fact-card:hover {
+            border-color: var(--accent);
+            background: rgba(0, 255, 170, 0.1);
+        }
+
+        .fact-card b { color: var(--accent); display: block; margin-bottom: 5px; }
+
+        /* Jump Animation */
+        @keyframes jumpDown {
+            0% { transform: translate(-50%, -150%) scale(0.5); opacity: 0; }
+            50% { transform: translate(-50%, 20%) scale(1.1); opacity: 1; }
+            100% { transform: translate(0, 0) scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn">← EXIT TO FOREST</a>
+
+    <div id="ui-layer">
+        <div id="fact-container"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        const facts = [
+            { title: "Ancient Roots", text: "Trees can 'talk' to each other through a fungal network in the soil." },
+            { title: "Oxygen Giant", text: "The Amazon Rainforest produces 20% of the Earth's total oxygen." },
+            { title: "Eternal Water", text: "The water you drink today is the same water dinosaurs drank millions of years ago." },
+            { title: "Desert Life", text: "The Sahara Desert was once a lush green tropical forest." },
+            { title: "Bee Magic", text: "To produce 1kg of honey, bees must visit 4 million flowers." },
+            { title: "Hidden Ice", text: "99% of all Earth's freshwater is trapped in glaciers and ice caps." }
+        ];
+
+        const container = document.getElementById('fact-container');
+
+        function createFactCard(factData, index) {
+            const card = document.createElement('div');
+            card.className = 'fact-card';
+            card.innerHTML = `<b>${factData.title}</b>${factData.text}`;
+            
+            // Random initial position
+            let x = Math.random() * (window.innerWidth - 200);
+            let y = Math.random() * (window.innerHeight - 150);
+            let dx = (Math.random() - 0.5) * 0.5;
+            let dy = (Math.random() - 0.5) * 0.5;
+
+            card.style.left = `${x}px`;
+            card.style.top = `${y}px`;
+
+            card.onclick = () => {
+                // Fade out
+                card.style.opacity = '0';
+                card.style.pointerEvents = 'none';
+
+                setTimeout(() => {
+                    // Reset to center-ish top jump
+                    x = window.innerWidth / 2 - 125;
+                    y = window.innerHeight * 0.3;
+                    dx = (Math.random() - 0.5) * 0.5;
+                    dy = (Math.random() - 0.5) * 0.5;
+                    
+                    card.style.left = `${x}px`;
+                    card.style.top = `${y}px`;
+                    card.style.animation = 'jumpDown 1s ease-out forwards';
+                    
+                    setTimeout(() => {
+                        card.style.animation = '';
+                        card.style.opacity = '1';
+                        card.style.pointerEvents = 'auto';
+                    }, 1000);
+                }, 600);
+            };
+
+            container.appendChild(card);
+
+            function drift() {
+                if (card.style.opacity !== '0' && !card.style.animation) {
+                    x += dx;
+                    y += dy;
+
+                    // Bounce off walls
+                    if (x <= 0 || x >= window.innerWidth - 250) dx *= -1;
+                    if (y <= 0 || y >= window.innerHeight - 150) dy *= -1;
+
+                    card.style.left = `${x}px`;
+                    card.style.top = `${y}px`;
+                }
+                requestAnimationFrame(drift);
+            }
+            drift();
+        }
+
+        facts.forEach((f, i) => createFactCard(f, i));
+
+        // --- 3D PARTICLE BACKGROUND ---
+        let scene, camera, renderer, system;
+
+        function init3D() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 100;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            const geo = new THREE.BufferGeometry();
+            const pos = [];
+            for(let i=0; i<3000; i++) {
+                pos.push((Math.random()-0.5)*300, (Math.random()-0.5)*300, (Math.random()-0.5)*300);
+            }
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({ color: 0x00ffaa, size: 0.7, transparent: true, opacity: 0.4 });
+            system = new THREE.Points(geo, mat);
+            scene.add(system);
+
+            document.addEventListener('mousemove', (e) => {
+                const x = (e.clientX - window.innerWidth/2) * 0.01;
+                const y = (e.clientY - window.innerHeight/2) * 0.01;
+                system.rotation.y = x;
+                system.rotation.x = y;
+            });
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            system.rotation.z += 0.001;
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        init3D();
+    </script>
+</body>
+</html>

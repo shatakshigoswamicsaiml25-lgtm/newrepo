@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Nature Quest</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;800&display=swap" rel="stylesheet">
+    <style>
+        :root { --accent: #FFD700; }
+        body { 
+            margin: 0; 
+            background: radial-gradient(circle at center, #1a2a6c, #b21f1f, #fdbb2d);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            overflow: hidden; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            color: white; 
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        canvas { display: block; position: fixed; top: 0; left: 0; z-index: 1; }
+
+        /* --- UI LAYER --- */
+        #ui-layer { position: relative; z-index: 10; height: 100vh; pointer-events: none; }
+
+        .back-btn {
+            position: absolute; top: 30px; left: 30px;
+            padding: 12px 25px; background: rgba(0,0,0,0.7);
+            border: 2px solid var(--accent); color: white;
+            cursor: pointer; pointer-events: auto; border-radius: 50px;
+            font-weight: 800; transition: 0.3s;
+        }
+        .back-btn:hover { background: var(--accent); color: black; }
+
+        /* --- POPUP SELECTORS --- */
+        #country-selector {
+            position: absolute; bottom: 40px; left: 50%;
+            transform: translateX(-50%);
+            display: flex; gap: 25px; pointer-events: auto;
+        }
+
+        .country-card {
+            width: 140px; height: 180px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 20px; border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+
+        .country-card:hover { 
+            transform: translateY(-20px) scale(1.1); 
+            border-color: var(--accent); 
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .country-card img { 
+            width: 70px; height: 70px; border-radius: 50%; 
+            object-fit: cover; border: 3px solid var(--accent); 
+        }
+
+        .country-card span { margin-top: 15px; font-weight: 800; letter-spacing: 1px; }
+
+        /* --- GALLERY OVERLAY --- */
+        #gallery {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+            display: none; padding: 80px 40px; z-index: 100; 
+            pointer-events: auto; overflow-y: auto;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px;
+        }
+
+        .gallery-item {
+            height: 400px; border-radius: 25px; overflow: hidden;
+            position: relative; border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: 0.8s; }
+        .gallery-item:hover img { transform: scale(1.1); }
+
+        .gallery-item .caption {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            padding: 30px 20px 20px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            font-size: 1.4rem; font-weight: 800;
+        }
+
+        .close-gallery {
+            position: fixed; top: 20px; right: 40px; font-size: 3rem;
+            cursor: pointer; z-index: 101; color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui-layer">
+        <button class="back-btn" onclick="history.back()">← BACK TO SANCTUARY</button>
+
+        <div id="country-selector">
+            <div class="country-card" onclick="openGallery('india')">
+                <img src="https://flagcdn.com/w160/in.png" alt="India">
+                <span>INDIA</span>
+            </div>
+            <div class="country-card" onclick="openGallery('japan')">
+                <img src="https://flagcdn.com/w160/jp.png" alt="Japan">
+                <span>JAPAN</span>
+            </div>
+            <div class="country-card" onclick="openGallery('canada')">
+                <img src="https://flagcdn.com/w160/ca.png" alt="Canada">
+                <span>CANADA</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="gallery">
+        <div class="close-gallery" onclick="closeGallery()">×</div>
+        <div id="gallery-content" style="display: contents;"></div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let scene, camera, renderer, earth, stars;
+
+        // --- RELIABLE NATURE IMAGE DATA ---
+        const data = {
+            india: [
+                { name: "Himalayan Peaks", img: "https://images.unsplash.com/photo-1589136777351-fdc9c94aa5b9?auto=format&fit=crop&w=1000" },
+                { name: "Western Ghats", img: "https://images.unsplash.com/photo-1616149162080-3694f9976b92?auto=format&fit=crop&w=1000" },
+                { name: "Thar Desert", img: "https://images.unsplash.com/photo-1596492784531-6e6eb5ea9993?auto=format&fit=crop&w=1000" }
+            ],
+            japan: [
+                { name: "Mount Fuji", img: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1000" },
+                { name: "Arashiyama Bamboo", img: "https://images.unsplash.com/photo-1542332213-9b5a5a3fad35?auto=format&fit=crop&w=1000" }
+            ],
+            canada: [
+                { name: "Banff National Park", img: "https://images.unsplash.com/photo-1439396087961-99bc12bd8dee?auto=format&fit=crop&w=1000" },
+                { name: "Niagara Falls", img: "https://images.unsplash.com/photo-1476610182048-b716b8518aae?auto=format&fit=crop&w=1000" }
+            ]
+        };
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 18;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // 1. STAR FIELD
+            const starGeo = new THREE.BufferGeometry();
+            const starCoords = [];
+            for(let i=0; i<8000; i++) {
+                starCoords.push((Math.random()-0.5)*1500, (Math.random()-0.5)*1500, (Math.random()-0.5)*1500);
+            }
+            starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starCoords, 3));
+            stars = new THREE.Points(starGeo, new THREE.PointsMaterial({color: 0xffffff, size: 0.8}));
+            scene.add(stars);
+
+            // 2. EARTH (Using a more reliable texture URL)
+            const loader = new THREE.TextureLoader();
+            const earthGeo = new THREE.SphereGeometry(6, 64, 64);
+            const earthMat = new THREE.MeshStandardMaterial({
+                map: loader.load('https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Solarsystemscope_texture_8k_earth_daymap.jpg/800px-Solarsystemscope_texture_8k_earth_daymap.jpg'),
+                roughness: 0.7
+            });
+            earth = new THREE.Mesh(earthGeo, earthMat);
+            scene.add(earth);
+
+            const light = new THREE.PointLight(0xffffff, 1.5);
+            light.position.set(20, 10, 20);
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0x404040));
+
+            animate();
+        }
+
+        function openGallery(country) {
+            // Zoom camera in
+            let targetZ = 10;
+            let duration = 1000;
+            let start = null;
+
+            function zoom(time) {
+                if(!start) start = time;
+                let progress = (time - start) / duration;
+                camera.position.z = 18 - (8 * Math.min(progress, 1));
+                earth.rotation.y += 0.04; 
+                if(progress < 1) requestAnimationFrame(zoom);
+                else {
+                    const content = document.getElementById('gallery-content');
+                    content.innerHTML = data[country].map(item => `
+                        <div class="gallery-item">
+                            <img src="${item.img}" alt="${item.name}">
+                            <div class="caption">${item.name}</div>
+                        </div>
+                    `).join('');
+                    document.getElementById('gallery').style.display = 'grid';
+                }
+            }
+            requestAnimationFrame(zoom);
+        }
+
+        function closeGallery() {
+            document.getElementById('gallery').style.display = 'none';
+            camera.position.z = 18;
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            earth.rotation.y += 0.0015;
+            stars.rotation.x += 0.0002;
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Into the Wild | Creative Homepage</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #111; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        canvas { display: block; }
+        
+        /* UI Overlay */
+        #ui {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            pointer-events: none; /* Let clicks pass through to the 3D scene if needed */
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 5rem;
+            margin: 0;
+            letter-spacing: 5px;
+            font-weight: 300;
+            text-transform: uppercase;
+            animation: fadeIn 3s ease-in-out;
+        }
+
+        p {
+            font-size: 1.2rem;
+            margin-top: 10px;
+            opacity: 0.8;
+            letter-spacing: 2px;
+            animation: fadeIn 4s ease-in-out;
+        }
+
+        button {
+            margin-top: 30px;
+            padding: 15px 40px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            pointer-events: auto;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+            animation: fadeIn 5s ease-in-out;
+        }
+
+        button:hover {
+            background: white;
+            color: #1a2e1a;
+        }
+
+        @keyframes fadeIn {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h1>Sanctuary</h1>
+        <p>Reconnect with the Roots</p>
+        <button>Enter the Forest</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // --- SCENE SETUP ---
+        const scene = new THREE.Scene();
+        // Add fog for depth and atmosphere (Color matches background)
+        const fogColor = 0x1a2e1a; 
+        scene.background = new THREE.Color(fogColor);
+        scene.fog = new THREE.Fog(fogColor, 10, 80);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true; // Enable shadows
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // --- LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffd6aa, 0.8); // Sunlight color
+        dirLight.position.set(20, 50, 20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        // --- GROUND ---
+        const planeGeometry = new THREE.PlaneGeometry(200, 200, 64, 64);
+        
+        // Displace ground vertices to make uneven terrain
+        const positions = planeGeometry.attributes.position;
+        for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i);
+            const y = positions.getY(i);
+            // Simple random noise for terrain bumps
+            const z = Math.sin(x / 10) * Math.cos(y / 10) * 2 + (Math.random() * 0.5); 
+            positions.setZ(i, z);
+        }
+        planeGeometry.computeVertexNormals();
+
+        const planeMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x142214, 
+            roughness: 0.8,
+            flatShading: true
+        });
+        const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+        plane.rotation.x = -Math.PI / 2;
+        plane.receiveShadow = true;
+        scene.add(plane);
+
+        // --- TREES ---
+        const trees = [];
+
+        function createTree(x, z) {
+            const treeGroup = new THREE.Group();
+            
+            // Trunk
+            const trunkGeo = new THREE.CylinderGeometry(0.2, 0.4, 3, 6);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3c31, flatShading: true });
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.y = 1.5;
+            trunk.castShadow = true;
+            trunk.receiveShadow = true;
+            treeGroup.add(trunk);
+
+            // Foliage (Leaves) - Multiple layers of low-poly cones
+            const foliageColor = new THREE.Color().setHSL(0.3 + Math.random() * 0.1, 0.6, 0.3); // Varied greens
+            const foliageMat = new THREE.MeshStandardMaterial({ color: foliageColor, flatShading: true });
+            
+            // Create 3 tiers of leaves
+            const leavesGroup = new THREE.Group(); // Group foliage to animate it separately
+            
+            const tier1 = new THREE.Mesh(new THREE.ConeGeometry(2, 3, 6), foliageMat);
+            tier1.position.y = 3;
+            tier1.castShadow = true;
+            leavesGroup.add(tier1);
+
+            const tier2 = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.5, 6), foliageMat);
+            tier2.position.y = 4.5;
+            tier2.castShadow = true;
+            leavesGroup.add(tier2);
+
+            const tier3 = new THREE.Mesh(new THREE.ConeGeometry(1, 2, 6), foliageMat);
+            tier3.position.y = 5.8;
+            tier3.castShadow = true;
+            leavesGroup.add(tier3);
+
+            treeGroup.add(leavesGroup);
+
+            // Randomize position slightly
+            treeGroup.position.set(x, 0, z);
+            
+            // Random Scale
+            const scale = 0.8 + Math.random() * 0.6;
+            treeGroup.scale.set(scale, scale, scale);
+            
+            // Random Rotation
+            treeGroup.rotation.y = Math.random() * Math.PI;
+
+            scene.add(treeGroup);
+            
+            // Store reference for animation
+            trees.push({
+                group: treeGroup,
+                leaves: leavesGroup,
+                speed: 0.5 + Math.random(),
+                offset: Math.random() * Math.PI * 2
+            });
+        }
+
+        // Generate Forest
+        for (let i = 0; i < 80; i++) {
+            const x = (Math.random() - 0.5) * 80;
+            const z = (Math.random() - 0.5) * 80;
+            // Don't put trees too close to the camera start point
+            if (Math.abs(x) > 5 || Math.abs(z) > 5) {
+                createTree(x, z);
+            }
+        }
+
+        // --- PARTICLES (FIREFLIES) ---
+        const particleCount = 100;
+        const particlesGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        const particleSpeeds = [];
+
+        for(let i=0; i<particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 60; // x
+            particlePositions[i*3+1] = 1 + Math.random() * 8;   // y
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 60; // z
+            particleSpeeds.push({
+                y: Math.random() * 0.02,
+                x: (Math.random() - 0.5) * 0.02,
+                z: (Math.random() - 0.5) * 0.02
+            });
+        }
+        particlesGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0xffffaa, size: 0.2, transparent: true, opacity: 0.8 });
+        const fireflies = new THREE.Points(particlesGeo, particleMat);
+        scene.add(fireflies);
+
+
+        // --- INTERACTION ---
+        let mouseX = 0;
+        let mouseY = 0;
+        
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX - window.innerWidth / 2) * 0.01;
+            mouseY = (event.clientY - window.innerHeight / 2) * 0.01;
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+
+        // Camera Start Position
+        camera.position.set(0, 5, 15);
+
+        // --- ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = clock.getElapsedTime();
+
+            // 1. Animate Trees (Wind Effect)
+            trees.forEach(tree => {
+                // Sway the leaves part of the tree
+                tree.leaves.rotation.z = Math.sin(time * tree.speed + tree.offset) * 0.05;
+                tree.leaves.rotation.x = Math.cos(time * tree.speed * 0.5 + tree.offset) * 0.03;
+            });
+
+            // 2. Animate Fireflies
+            const positions = fireflies.geometry.attributes.position.array;
+            for(let i=0; i<particleCount; i++) {
+                positions[i*3] += particleSpeeds[i].x; // x
+                positions[i*3+1] += particleSpeeds[i].y; // y
+                positions[i*3+2] += particleSpeeds[i].z; // z
+
+                // Reset if too high or far
+                if(positions[i*3+1] > 10) positions[i*3+1] = 1;
+            }
+            fireflies.geometry.attributes.position.needsUpdate = true;
+
+            // 3. Camera Interaction (Parallax)
+            // Smoothly interpolate camera position towards mouse
+            camera.position.x += (mouseX - camera.position.x) * 0.05;
+            camera.position.y += (5 + mouseY * 0.5 - camera.position.y) * 0.05;
+            camera.lookAt(0, 2, 0);
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+    
+</body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nature Quest | Mystery Gift</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,900&family=Plus+Jakarta+Sans:wght@300;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --accent: #FFD700;
+            --glass-white: rgba(255, 255, 255, 0.15);
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #87CEEB 0%, #E0F7FA 100%);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background 1s ease;
+        }
+
+        h1, h2 { font-family: 'Playfair Display', serif; letter-spacing: -1px; }
+
+        /* --- THE FALLING GIFT --- */
+        #gift-container {
+            position: absolute;
+            top: -200px; /* Start above screen */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            cursor: pointer;
+            transition: top 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* --- ENHANCED GIFT BOX --- */
+        .gift-box {
+            width: 120px;
+            height: 100px;
+            background: #d42426; /* Deep Christmas Red */
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            animation: giftWobble 3s infinite ease-in-out;
+        }
+
+        /* The Lid */
+        .gift-box::before {
+            content: '';
+            position: absolute;
+            top: -10px; left: -5%;
+            width: 110%; height: 25px;
+            background: #e63946;
+            border-radius: 4px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 2;
+        }
+
+        /* The Ribbons (Vertical and Horizontal) */
+        .ribbon-v, .ribbon-h {
+            position: absolute;
+            background: var(--accent);
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.2);
+            z-index: 3;
+        }
+
+        .ribbon-v {
+            top: -10px; left: 50%;
+            width: 20px; height: 110px;
+            transform: translateX(-50%);
+        }
+
+        .ribbon-h {
+            top: 40%; left: 0;
+            width: 100%; height: 15px;
+        }
+
+        /* The Bow */
+        .bow {
+            position: absolute;
+            top: -35px; left: 50%;
+            transform: translateX(-50%);
+            width: 50px; height: 30px;
+            background: var(--accent);
+            border-radius: 50% 50% 0 0;
+            z-index: 4;
+        }
+        .bow::after {
+            content: '';
+            position: absolute;
+            width: 15px; height: 15px;
+            background: #b8860b;
+            border-radius: 50%;
+            top: 20px; left: 17px;
+        }
+
+        /* Ribbon Decoration */
+        .gift-box::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%;
+            width: 15px; height: 100%;
+            background: var(--accent);
+            transform: translateX(-50%);
+        }
+
+        @keyframes giftWobble {
+            0%, 100% { transform: rotate(-5deg) scale(1); }
+            50% { transform: rotate(5deg) scale(1.05); }
+        }
+
+        /* --- EXPLODING MENU --- */
+        #menu {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            display: flex; gap: 30px;
+            transition: 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 50;
+        }
+
+        .card {
+            width: 260px; height: 380px;
+            background: var(--glass-white);
+            backdrop-filter: blur(25px);
+            border-radius: 40px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            border: 1px solid rgba(255,255,255,0.4);
+            cursor: pointer; transition: 0.4s;
+            color: white; text-align: center;
+            padding: 20px;
+        }
+
+        .card:hover { transform: translateY(-25px) scale(1.05); border-color: var(--accent); }
+        .card h1 { font-size: 4.5rem; margin: 0; }
+        .card h2 { font-size: 1.8rem; margin: 15px 0 5px 0; color: var(--accent); text-transform: uppercase; }
+
+        /* --- OVERLAY --- */
+        #overlay {
+            position: fixed; inset: 0; 
+            background: radial-gradient(circle at center, rgba(0,0,0,0.7), rgba(0,0,0,0.95));
+            display: flex; justify-content: center; align-items: center; z-index: 1000;
+            transition: opacity 0.6s ease;
+        }
+
+        .btn {
+            padding: 22px 55px; font-size: 1.2rem; background: var(--accent);
+            border: none; border-radius: 100px; cursor: pointer; 
+            font-weight: 800; text-transform: uppercase; letter-spacing: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay">
+        <button class="btn" onclick="dropGift()">Claim Your Gift</button>
+    </div>
+
+    <div id="gift-container" onclick="explodeGift()">
+        <div class="gift-box">
+            <div class="bow"></div>
+            <div class="ribbon-v"></div>
+            <div class="ribbon-h"></div>
+        </div>
+        <p style="color: white; font-weight: 800; text-align: center; margin-top: 25px; text-shadow: 0 2px 10px black; letter-spacing: 1px;">TOUCH TO UNWRAP</p>
+    </div>
+
+    <div id="menu">
+        <div class="card" onclick="window.location.href='games.html'">
+            <h1>🎮</h1>
+            <h2>Wild Games</h2>
+            <p>Master the jungle trials and earn your badges.</p>
+        </div>
+        <div class="card" onclick="window.location.href='eco-facts.html'">
+            <h1>🌲</h1>
+            <h2>Eco Facts</h2>
+            <p>Discover the ancient secrets hidden in the leaves.</p>
+        </div>
+        <div class="card" onclick="window.location.href='adventure.html'">
+            <h1>🚀</h1>
+            <h2>Adventure</h2>
+            <p>Set sail for horizons where nature meets wonder.</p>
+        </div>
+    </div>
+    <button id="deep-dive-btn" onclick="window.location.href='deep-dive.html'">
+        Dive More Deep
+    </button>
+
+    <script>
+        function dropGift() {
+            // Hide Overlay
+            const overlay = document.getElementById('overlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.style.display = 'none', 600);
+
+            // Drop Gift from top to bottom-ish
+            const gift = document.getElementById('gift-container');
+            // Position it just above the bottom
+            gift.style.top = '70%'; 
+        }
+
+        function explodeGift() {
+            const gift = document.getElementById('gift-container');
+            const menu = document.getElementById('menu');
+
+            // Explosion effect
+            gift.style.transition = "all 0.8s cubic-bezier(0.6, -0.28, 0.735, 0.045)";
+            gift.style.transform = "translateX(-50%) scale(50)";
+            gift.style.opacity = "0";
+
+            setTimeout(() => {
+                gift.style.display = 'none';
+                menu.style.transform = "translate(-50%, -50%) scale(1)";
+                document.body.style.background = "#0d2b10"; // Night Forest Green
+            }, 500);
+        }
+    </script>
+    <div class="next-btn-container">
+        <a href="deep-dive.html" class="next-btn">Next: Deep Dive</a>
+    </div>
+    
+</body>
+</html>

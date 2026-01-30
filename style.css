@@ -1,0 +1,110 @@
+/* --- DIVE DEEPER BUTTON --- */
+        #deep-dive-btn {
+            position: absolute;
+            bottom: 40px; /* Positions it below the cards */
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            padding: 15px 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            border-radius: 50px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            backdrop-filter: blur(10px);
+            z-index: 60;
+        }
+
+        #deep-dive-btn:hover {
+            background: var(--accent);
+            color: #000;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+            transform: translateX(-50%) translateY(-5px);
+        }
+        /* --- NEXT PAGE BUTTON --- */
+        .next-page-trigger {
+            position: absolute;
+            bottom: 30px;
+            right: 40px;
+            padding: 12px 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto; /* Ensures it's clickable over the canvas */
+        }
+
+        .next-page-trigger:hover {
+            background: #00f2ff; /* Deep Dive Cyan */
+            color: #000;
+            border-color: #00f2ff;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+            transform: translateX(10px);
+        }
+
+        .next-page-trigger::after {
+            content: '→';
+            font-size: 1.2rem;
+        }
+        /* --- FIXED NEXT BUTTON CSS --- */
+.next-btn-container {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999999; /* Higher than menu and gift */
+    pointer-events: all; 
+}
+
+.next-btn {
+    display: inline-block;
+    padding: 12px 35px;
+    background: rgba(0, 242, 255, 0.1);
+    border: 2px solid #00f2ff;
+    color: #00f2ff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    border-radius: 50px;
+    cursor: pointer;
+    text-decoration: none;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+}
+
+.next-btn:hover {
+    background: #00f2ff;
+    color: #000;
+    box-shadow: 0 0 20px rgba(0, 242, 255, 0.6);
+}
+
+/* Ensure the Deep Dive button is also styled */
+#deep-dive-btn {
+    position: absolute;
+    bottom: -100px; /* Positioned below the 3 cards */
+    left: 50%;
+    transform: translateX(-50%);
+    background: none;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 10px 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    z-index: 60;
+}
